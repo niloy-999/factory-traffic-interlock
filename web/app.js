@@ -187,6 +187,8 @@ function route() {
   const v = (location.hash.replace(/^#\//, '') || 'overview').split('?')[0];
   S.view = views[v] ? v : 'overview';
   mountedView = null;
+  $('#drawer').hidden = true;
+  if (S.view !== 'simulation') stopRandom();
   render(); refresh();
 }
 window.addEventListener('hashchange', route);
@@ -250,7 +252,7 @@ const CFG_FIELDS = [['yellow_ms', 'YELLOW ms (min 5000)'], ['all_red_ms', 'ALL-R
 views.junctions = {
   skeleton: () => `<h1>Junctions</h1><div id="jlist" class="grid cols-2"></div>
     <h2 style="margin-top:1.2rem">Create junction</h2>
-    <form id="jform" class="card grid cols-4"><label>Code<input name="code" required pattern="[A-Za-z0-9_-]{1,64}" placeholder="JCT-C"></label><label>Name<input name="name" required maxlength="200" placeholder="Junction C - Dock 3"></label>
+    <form id="jform" class="card grid cols-4"><label>Code<input name="code" required pattern="[A-Za-z0-9_\\-]{1,64}" placeholder="JCT-C"></label><label>Name<input name="name" required maxlength="200" placeholder="Junction C - Dock 3"></label>
     ${CFG_FIELDS.map(([k, l]) => `<label>${l}<input name="${k}" type="number" min="0" placeholder="default"></label>`).join('')}
     <label>Controller simulator<select name="behavior"><option value="">default (AUTO_ACK)</option><option>AUTO_ACK</option><option>AUTO_NACK</option><option>MANUAL</option><option>SILENT</option></select></label>
     <div style="grid-column:1/-1"><button class="btn primary" id="jcreate">Create junction</button> <span id="jwhy" class="why"></span> <span id="jerr" class="error"></span></div></form>

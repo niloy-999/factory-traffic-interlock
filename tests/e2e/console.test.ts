@@ -103,10 +103,40 @@ test('operator console end-to-end', { timeout: 120_000 }, async (t) => {
     // ---- audit: filter + drawer
     await p.click('nav >> text=Audit & History');
     await p.selectOption('#afilter [name=type]', 'STAGE_CHANGED'); await p.click('#afilter button.primary');
-    await p.waitForSelector('#arows tr[data-i]');
-    assert.ok((await p.$$eval('#arows tr[data-i]', (r: Element[]) => r.every((x) => /STAGE_CHANGED/.test(x.textContent ?? '')))));
+    await p.waitForFunction(() => { const r = [...document.querySelectorAll('#arows tr[data-i]')]; return r.length > 0 && r.every((x) => /STAGE_CHANGED/.test(x.textContent ?? '')); }, null, { timeout: 10_000 });
     await p.click('#arows tr[data-i]'); await p.waitForSelector('#drawer:not([hidden]) pre.json');
     await p.screenshot({ path: `${SHOTS}audit.png` });
+
+    // ---- admin creates a SECOND junction through the UI and switches to it
+    const a = await newPage('admin');
+    await a.click('nav >> text=Junctions');
+    await a.fill('#jform [name=code]', 'JCT-E2E-2'); await a.fill('#jform [name=name]', 'Second junction');
+    await a.click('#jcreate'); await a.waitForSelector('#jlist >> text=JCT-E2E-2');
+    assert.equal(app.listJunctions().length, 2);
+    await a.click('nav >> text=Overview'); await a.waitForSelector('#ov-j >> text=JCT-E2E-2');
+
+    // ---- emergency from the UI preempts via the safe sequence (supervisor, on junction 1)
+    await p.click('nav >> text=Operator Control');
+    await p.click('#e-go'); await p.click('dialog button[value=yes]');
+    await p.waitForSelector('#elist >> text=AMBULANCE-1');
+    await p.waitForFunction(() => /EMERGENCY/.test(document.querySelector('#opstate')?.textContent ?? ''));
+    await p.click('[data-clear]'); await p.waitForFunction(() => /No active emergencies/.test(document.querySelector('#elist')?.textContent ?? ''));
+
+    // ---- one-click stress test: 5 simultaneous requests, all answered, state still safe
+    await p.click('nav >> text=Traffic Simulation');
+    await p.click('#stress'); await p.click('dialog button[value=yes]');
+    await p.waitForFunction(() => document.querySelectorAll('#slog tr').length >= 5 && /Controller NACK/.test(document.querySelector('#slog')?.textContent ?? ''), null, { timeout: 15_000 });
+    await p.screenshot({ path: `${SHOTS}stress-test.png` });
+    const afterStress = app.stateView('JCT-E2E');
+    for (const [x, y] of [['NORTH', 'EAST'], ['SOUTH', 'WEST'], ['NORTH', 'WEST'], ['SOUTH', 'EAST']] as const) {
+      assert.ok(!(afterStress.desired_state[x] !== 'RED' && afterStress.desired_state[y] !== 'RED'), 'never two conflicting non-RED approaches');
+    }
+
+    // ---- backend / SSE disconnection: banner appears, polling resumes, console recovers on its own
+    await p.context().setOffline(true);
+    await p.waitForSelector('#banner >> text=Backend unreachable', { timeout: 15_000 });
+    await p.context().setOffline(false);
+    await p.waitForFunction(() => !/Backend unreachable/.test(document.querySelector('#banner')?.textContent ?? '') && /SSE: LIVE/.test(document.querySelector('#chips')?.textContent ?? ''), null, { timeout: 25_000 });
 
     // ---- viewer: read-only, with visible reasons
     const v = await newPage('viewer');

@@ -221,3 +221,20 @@ test('database error during an operation rolls back completely (no partial state
   assert.equal(c.app.db.prepare("SELECT COUNT(*) AS n FROM telemetry_events").get()!.n, 0, 'telemetry row rolled back; the same event can be retried');
   assert.equal(ev(c, { vehicle_id: 'boom' }).outcome, 'ACCEPTED');
 });
+
+test('database outage (read-only / unavailable): operations fail cleanly, nothing is half-applied, service recovers when the database returns', async () => {
+  const c = await makeJunction('F18');
+  await toGreen(c);
+  const before = c.app.stateView(c.id);
+  const auditBefore = c.app.history(c.id, { limit: 1, offset: 0 }).total;
+  c.app.db.exec('PRAGMA query_only = ON'); // writes now fail like a read-only / failing disk
+  assert.throws(() => ev(c, { vehicle_id: 'during-outage' }), /readonly|read-only|query_only/i);
+  assert.throws(() => c.app.submitCommand(c.id, { type: 'MANUAL_GREEN_REQUEST', group: 'EAST_WEST' }, META), /readonly|read-only|query_only/i);
+  await assert.doesNotReject(() => c.app.runOnce().catch((e) => { if (!/readonly|read-only|query_only/i.test(String(e.message))) throw e; }));
+  c.app.db.exec('PRAGMA query_only = OFF');
+  const mid = c.app.stateView(c.id);
+  assert.equal(mid.version, before.version, 'state untouched by failed writes');
+  assert.equal(c.app.history(c.id, { limit: 1, offset: 0 }).total, auditBefore);
+  assert.equal(c.app.queuesView(c.id).total, 0);
+  assert.equal(ev(c, { vehicle_id: 'after-outage' }).outcome, 'ACCEPTED', 'the same event is accepted once the database is back');
+});
