@@ -1,0 +1,27 @@
+{
+  "name": "factory-traffic-interlock",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Factory Floor Traffic & Bay Interlock System - CSI Smart Tech assessment (zero-runtime-dependency TypeScript implementation)",
+  "type": "module",
+  "engines": { "node": ">=22.18.0" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/main.ts",
+    "worker": "node --disable-warning=ExperimentalWarning src/worker-main.ts",
+    "db:migrate": "node --disable-warning=ExperimentalWarning scripts/migrate.ts",
+    "db:seed": "node --disable-warning=ExperimentalWarning scripts/seed.ts",
+    "typecheck": "tsc -p .",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 \"tests/domain/*.test.ts\" \"tests/integration/*.test.ts\" \"tests/concurrency/*.test.ts\" \"tests/fault/*.test.ts\"",
+    "test:domain": "node --disable-warning=ExperimentalWarning --test \"tests/domain/*.test.ts\"",
+    "test:integration": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 \"tests/integration/*.test.ts\"",
+    "test:concurrency": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 \"tests/concurrency/*.test.ts\"",
+    "test:fault": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 \"tests/fault/*.test.ts\"",
+    "test:e2e": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 \"tests/e2e/*.test.ts\"",
+    "check": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0",
+    "playwright": "^1.45.0"
+  }
+}
