@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { App } from '../../src/app/service.ts';
 import { migrate, openDb } from '../../src/infra/db.ts';
 import { FakeClock } from '../../src/infra/clock.ts';
+import type { Clock } from '../../src/infra/clock.ts';
 import { SimulatedControllerAdapter } from '../../src/infra/adapter.ts';
 import type { ControllerAdapter } from '../../src/infra/adapter.ts';
 
@@ -15,11 +16,11 @@ export function tmpDbPath(): string {
   return join(mkdtempSync(join(tmpdir(), 'ftis-')), 'test.db');
 }
 
-export function makeApp(path = tmpDbPath(), clock = new FakeClock(), adapter: ControllerAdapter = new SimulatedControllerAdapter(), opts: { workerId?: string } = {}) {
+export function makeApp(path = tmpDbPath(), clock: Clock = new FakeClock(), adapter: ControllerAdapter = new SimulatedControllerAdapter(), opts: { workerId?: string } = {}) {
   const db = openDb(path);
   migrate(db);
   const app = new App(db, clock, { adapter, ...opts });
-  return { app, clock, adapter: adapter as SimulatedControllerAdapter, path };
+  return { app, clock: clock as FakeClock, adapter: adapter as SimulatedControllerAdapter, path };
 }
 
 export async function makeJunction(code = 'JCT-T', config: Record<string, unknown> = {}, path?: string): Promise<Ctx> {
