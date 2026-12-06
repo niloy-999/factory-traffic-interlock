@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Factory Traffic &amp; Bay Interlock - Operator Console</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <section id="login" class="login" hidden aria-labelledby="login-title">
+    <form id="login-form" class="card login-card" autocomplete="on">
+      <h1 id="login-title">Operator sign-in</h1>
+      <p class="muted">Factory Floor Traffic &amp; Bay Interlock - <strong>simulation</strong>, not a certified controller.</p>
+      <label>Username <input name="username" autocomplete="username" required maxlength="64"></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="200"></label>
+      <p id="login-error" class="error" role="alert"></p>
+      <button class="btn primary" type="submit">Sign in</button>
+    </form>
+  </section>
+
+  <div id="shell" hidden>
+    <header class="topbar">
+      <div class="brand"><span class="logo" aria-hidden="true">&#9638;</span> <span>Traffic &amp; Bay Interlock</span></div>
+      <label class="jsel">Junction
+        <select id="junction-select" aria-label="Selected junction"></select>
+      </label>
+      <div class="chips" id="chips" aria-label="Connectivity"></div>
+      <div class="user"><span id="whoami" class="mono"></span> <button id="logout" class="btn small">Sign out</button></div>
+    </header>
+    <div id="banner" role="alert"></div>
+    <div class="layout">
+      <nav id="nav" aria-label="Primary"></nav>
+      <main id="main" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <div id="toasts" role="status" aria-live="polite"></div>
+  <dialog id="dlg"></dialog>
+  <aside id="drawer" hidden aria-label="Event detail"></aside>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
