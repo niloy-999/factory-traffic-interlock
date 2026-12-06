@@ -103,11 +103,18 @@ export function evaluate(input: EngineState, health: EngineHealth, entries: read
       const to = beginChange(p, null, nowMs, cfg);
       events.push({ type: 'STAGE_CHANGED', from: p, to, reason: 'fail-safe: clearing to ALL_RED' });
       s.phase = to;
-    } else if (p.stage === 'YELLOW') {
-      const next = advance(p, nowMs, cfg, true);
-      if (next) {
-        events.push({ type: 'STAGE_CHANGED', from: p, to: next, reason: 'fail-safe: clearing to ALL_RED' });
-        s.phase = { ...next, target: null };
+    } else {
+      // Drop any pending target first (never changes signals), then continue the legal sequence / hold ALL_RED.
+      if (p.target !== null) {
+        events.push({ type: 'TARGET_CHANGED', from: p.target, to: null, reason: 'fail-safe: no next green while degraded' });
+        s.phase = retarget(p, null);
+      }
+      if (s.phase.stage === 'YELLOW') {
+        const next = advance(s.phase, nowMs, cfg, true);
+        if (next) {
+          events.push({ type: 'STAGE_CHANGED', from: s.phase, to: next, reason: 'fail-safe: clearing to ALL_RED' });
+          s.phase = next;
+        }
       }
     }
     return done(input, s, events);

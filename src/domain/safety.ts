@@ -96,5 +96,18 @@ export function assertLegalTransition(from: Phase, to: Phase, nowMs: number, cfg
   throw new SafetyViolation('ILLEGAL', `${from.stage} -> ${to.stage} is not legal`);
 }
 
+/**
+ * Validate that `to` is a legal successor of the persisted phase `from`, allowing for a retarget that happened in the
+ * same operation. Retargeting changes only the *next* green group and never any signal, so it is always safe; what
+ * must hold is the stage order, the minimum dwell times, and that GREEN is the group that was targeted.
+ */
+export function assertLegalStageChange(from: Phase, to: Phase, nowMs: number, cfg: JunctionConfig, timerOnly = false): void {
+  const normalised: Phase = {
+    ...from,
+    target: from.stage === 'GREEN' ? null : to.stage === 'ALL_RED' ? to.target : to.stage === 'GREEN' ? to.group : from.target,
+  };
+  assertLegalTransition(normalised, to, nowMs, cfg, timerOnly);
+}
+
 export { groupOf };
 export type { Direction };

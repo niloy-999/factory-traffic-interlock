@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  applyOperatorCommand, assertLegalTransition, decideTelemetry, degrade, directionCounts, evaluate, signalViolations, signalsForPhase, DIRECTIONS, VEHICLE_TYPES,
+  applyOperatorCommand, assertLegalStageChange, assertLegalTransition, decideTelemetry, degrade, directionCounts, evaluate, signalViolations, signalsForPhase, DIRECTIONS, VEHICLE_TYPES,
 } from '../../src/domain/index.ts';
 import type { EngineState, QueueEntry, Direction, VehicleType } from '../../src/domain/index.ts';
 import { freshState, timerCfg, confirmCfg } from './helpers.ts';
@@ -66,6 +66,7 @@ function simulate(seed: number, cfg = timerCfg) {
     // at most one stage change per evaluate
     assert.ok(res.events.filter((e) => e.type === 'STAGE_CHANGED').length <= 1);
     if (before.stage !== state.phase.stage) {
+      assert.doesNotThrow(() => assertLegalStageChange(before, state.phase, now, cfg, true), `seed ${seed} step ${i}: persisted phase is not a legal successor`);
       const allowed: Record<string, string> = { GREEN: 'YELLOW', YELLOW: 'ALL_RED', ALL_RED: 'GREEN' };
       assert.equal(allowed[before.stage], state.phase.stage, `seed ${seed} step ${i}: stage order violated`);
     }
