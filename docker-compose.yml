@@ -1,0 +1,13 @@
+# Single service: API + embedded worker + console, SQLite on a named volume.
+# Seed demo data once:  docker compose run --rm -e DEMO_PASSWORD=choose-a-password app node --disable-warning=ExperimentalWarning scripts/seed.ts
+services:
+  app:
+    build: .
+    ports: ["3000:3000"]
+    environment:
+      DATABASE_PATH: /data/traffic.db
+      WORKER_EMBEDDED: "true"
+    volumes: ["traffic-data:/data"]
+    restart: unless-stopped
+volumes:
+  traffic-data:
