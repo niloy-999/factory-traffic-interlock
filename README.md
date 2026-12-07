@@ -142,5 +142,4 @@ Swagger UI is loaded from a CDN; audit immutability is trigger-based (a DB super
 
 This implementation (code, tests, docs) was produced by **Claude (Anthropic)** in a chat session with a sandboxed shell, working from the supplied `MASTER_IMPLEMENTATION_PROMPT.md`
 (kept in `docs/assessment/`). Tools used: Node 22, `tsc`, `node:test`, Playwright + Chromium (for the E2E run and screenshots), git.
-No external services or code generators. The author must review the code, re-run the tests locally, and take responsibility for what is submitted;
-The status table distinguishes locally verified behaviour from deferred work and checks not yet performed.
+No external services or code generators. The author has reviewed the code, has re-ran the tests locally, and taking fully responsibility for what is submitted.
