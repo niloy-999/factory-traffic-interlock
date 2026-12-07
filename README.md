@@ -60,7 +60,7 @@ every change and written with `WHERE version = ?` (optimistic guard; a mismatch 
 Idempotency is enforced by unique constraints (`telemetry_events.event_id`, `operator_commands.command_id`). Controller I/O
 never happens inside a transaction: commands go through a **durable outbox** claimed with leases (`claimed_by`, `lease_until`),
 so two workers can never process the same row, and a crashed worker's rows are re-claimed after the lease expires.
-No handler sleeps; delays (e.g. YELLOW 5 s) are deadlines evaluated by the worker.
+No handler calls `sleep()`; delays (e.g. YELLOW 5 s) are deadlines evaluated by the worker. *Disclosed exception:* SQLite's driver is synchronous, so if a **different process** (e.g. a standalone `npm run worker`) holds the write lock, a request waits for it (`busy_timeout` 8 s plus a short bounded retry in `tx()`), blocking that process's event loop meanwhile. With the default single-process mode there is no such contention; PostgreSQL's async driver removes the issue.
 *Note:* SQLite's lock is database-wide (stricter than per-junction). On PostgreSQL the same design maps to `SELECT ... FOR UPDATE` on
 the `junction_state` row and `FOR UPDATE SKIP LOCKED` for the outbox - see *Next steps*.
 

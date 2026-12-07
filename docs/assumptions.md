@@ -24,5 +24,6 @@
 * With controller confirmation, a lost ACK stalls a transition until timeout -> DEGRADED (deliberate, safe).
 
 ## Known limitations
+Blocking lock wait: with the synchronous `node:sqlite` driver, a request that must wait for a write lock held by *another process* blocks the event loop for up to `busy_timeout` (8 s) - not a `sleep()` call, but a blocking wait; absent in the default single-process mode.
 Single-node SQLite (DB-wide write lock, no HA); in-memory rate limiter; no TLS; no user-management API; no pagination cursors (offset only); SSE polls the DB every 500 ms per connection;
 hand-written OpenAPI; `node:sqlite` is experimental in Node 22; browser support tested in Chromium only; clock jumps are not handled; large queues are not paginated in the queue view (SVG shows 5 per approach).
