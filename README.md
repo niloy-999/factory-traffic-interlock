@@ -20,7 +20,8 @@ npm start                        # API + embedded worker + operator console on h
   (If `DEMO_PASSWORD` is omitted the seed generates a random one and prints it once.)
 * API docs (Swagger UI, loads from a CDN): <http://127.0.0.1:3000/api/docs> - raw spec at `/api/openapi.json`.
 * Postman collection: `postman/factory-traffic.postman_collection.json` (log in first; the token is stored automatically).
-* Docker: `docker compose up --build` (see *Status* - not verified in the authoring environment).
+* Docker: `docker compose up --build` (locally verified: image build, demo seed, startup, health check, restart recovery, and SQLite volume persistence).
+* The current Compose deployment is a single application container (API, embedded worker, and web console) backed by SQLite on a named volume. It is not yet the proposed separated PostgreSQL + API + worker + web topology.
 
 | Command | What it does |
 |---|---|
@@ -115,10 +116,10 @@ Legend: **Verified** = implemented and exercised by tests I ran; **Implemented**
 | REST API, OpenAPI | **Verified** / **Implemented** (OpenAPI is hand-written, endpoint coverage is tested, schemas are not machine-checked against responses) | `tests/integration/http.test.ts` |
 | AuthN/RBAC/rate limit/headers/CORS | **Verified** | `http.test.ts` |
 | Operator console (all 8 screens, SSE, stress test) | **Verified** (one scripted Chromium run) | `tests/e2e/console.test.ts`, `docs/screenshots/` |
-| Docker / docker-compose | **Implemented, not run** (no Docker in the authoring environment) | - |
-| GitHub Actions CI | **Implemented, not run** | `.github/workflows/ci.yml` |
+| Docker / docker-compose | **Verified locally** - image build, seeded startup, HTTP health check, restart recovery, persistent named volume, and SQLite integrity check | Isolated `fti-smoke` Compose run |
+| GitHub Actions CI | **Verified** - latest run `47776893869` passed typecheck, unit/integration tests, and Playwright E2E | GitHub Actions |
 | Postman collection | **Implemented, not run** (no Newman); requests mirror endpoints exercised by tests/curl | `postman/` |
-| `npm install` from a clean clone | **Not verified** - authoring environment was offline; dev tools were pre-installed | - |
+| `npm install` from a clean checkout | **Verified** in GitHub Actions using `actions/checkout` and `npm install` | GitHub Actions |
 | PostgreSQL / NestJS / Prisma / Next.js / Vitest | **Deferred** (deliberate, see below) | - |
 | Cross-browser / mobile / formal a11y audit | **Deferred** (semantic HTML, focus styles, text+icon+colour signals, skip link, reduced motion only) | - |
 
@@ -142,4 +143,4 @@ Swagger UI is loaded from a CDN; audit immutability is trigger-based (a DB super
 This implementation (code, tests, docs) was produced by **Claude (Anthropic)** in a chat session with a sandboxed shell, working from the supplied `MASTER_IMPLEMENTATION_PROMPT.md`
 (kept in `docs/assessment/`). Tools used: Node 22, `tsc`, `node:test`, Playwright + Chromium (for the E2E run and screenshots), git.
 No external services or code generators. The author must review the code, re-run the tests locally, and take responsibility for what is submitted;
-everything marked *not run* above was never executed by me.
+The status table distinguishes locally verified behaviour from deferred work and checks not yet performed.
