@@ -31,6 +31,12 @@ npm start                        # API + embedded worker + operator console on h
 | `npm test` | domain + integration + concurrency + fault suites (98 tests) |
 | `npm run test:e2e` | Playwright browser E2E (needs `npx playwright install chromium` once) |
 
+### Troubleshooting
+* **Do not paste the `# ...` comments** from code blocks into zsh/bash: an interactive zsh passes `#` to the program as an argument (e.g. `npx playwright install chromium # once` fails).
+* **E2E needs a browser once:** `npx playwright install chromium`, then `npm run test:e2e`. The first `npm start` after seeding logs a "recovery complete" line - that is expected (see section 3).
+* **Port in use:** `PORT=3001 npm start`. **Forgot the demo password:** delete `data/` and re-run `db:seed`.
+* Works from folders with spaces in their name (the E2E test previously broke on that; fixed).
+
 ## 1. Architecture & concurrency strategy
 
 ```

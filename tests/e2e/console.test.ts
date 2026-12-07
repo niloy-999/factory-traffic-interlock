@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import type { AddressInfo } from 'node:net';
 import { App } from '../../src/app/service.ts';
 import { Auth } from '../../src/app/auth.ts';
@@ -13,7 +14,10 @@ import { WorkerLoop } from '../../src/worker.ts';
 import { tmpDbPath } from '../integration/helpers.ts';
 
 const PW = 'e2e-password-123';
-const SHOTS = new URL('../../docs/screenshots/', import.meta.url).pathname;
+// fileURLToPath (not URL.pathname): the latter keeps %20 for spaces and breaks in folders like "my projects/".
+let SHOTS: string | null = fileURLToPath(new URL('../../docs/screenshots/', import.meta.url));
+try { mkdirSync(SHOTS, { recursive: true }); } catch { SHOTS = null; } // read-only checkout: skip screenshots, never fail the test
+const shot = async (page: any, name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}${name}.png` }); };
 
 let chromium: any;
 try { ({ chromium } = await import('playwright')); } catch { /* handled below */ }
@@ -22,7 +26,6 @@ test('operator console end-to-end', { timeout: 120_000 }, async (t) => {
   if (!chromium) return t.skip('playwright is not installed');
   let browser: any;
   try { browser = await chromium.launch(); } catch (e) { return t.skip(`chromium not available: ${(e as Error).message.split('\n')[0]}`); }
-  mkdirSync(SHOTS, { recursive: true });
 
   const db = openDb(tmpDbPath()); migrate(db);
   const clock = new SystemClock(); const app = new App(db, clock); const auth = new Auth(db, clock);
@@ -54,12 +57,12 @@ test('operator console end-to-end', { timeout: 120_000 }, async (t) => {
     // ---- supervisor: overview, live monitor, simulation
     const p = await newPage('supervisor');
     await p.waitForSelector('#ov-j >> text=JCT-E2E');
-    await p.screenshot({ path: `${SHOTS}overview.png` });
+    await shot(p, 'overview');
     await p.click('nav >> text=Live Monitor');
     await p.waitForSelector('svg.inter');
     // actual becomes known after the controller ACK, then ALL_RED -> GREEN after the mandatory 2 s
     await p.waitForFunction(() => /GREEN/.test(document.querySelector('#mon')?.textContent ?? '') && !/UNKNOWN/.test(document.querySelector('#mon table')?.textContent ?? '') && !/awaiting confirmation/.test(document.querySelector('#mon')?.textContent ?? ''), null, { timeout: 15_000 });
-    await p.screenshot({ path: `${SHOTS}live-monitor.png` });
+    await shot(p, 'live-monitor');
 
     // send an EAST arrival via the simulation page -> UI must show the queue and then run YELLOW -> ALL-RED -> GREEN(EW) WITHOUT a reload
     await p.click('nav >> text=Traffic Simulation');
@@ -75,13 +78,13 @@ test('operator console end-to-end', { timeout: 120_000 }, async (t) => {
     await p.click('nav >> text=Traffic Simulation');
     await p.fill('[name=vid]', 'E2E-DUP'); await p.fill('[name=eid]', 'fixed-event-id'); await p.click('#tsend'); await p.waitForSelector('#slog >> text=ACCEPTED');
     await p.fill('[name=vid]', 'E2E-DUP'); await p.fill('[name=eid]', 'fixed-event-id'); await p.fill('[name=seq]', '1'); await p.click('#tsend'); await p.waitForSelector('#slog >> text=DUPLICATE');
-    await p.screenshot({ path: `${SHOTS}simulation.png` });
+    await shot(p, 'simulation');
 
     // ---- operator control: confirmation dialog, then manual request accepted
     await p.click('nav >> text=Operator Control');
     await p.click('#m-ns'); await p.waitForSelector('dialog[open]'); await p.click('dialog button[value=yes]');
     await p.waitForSelector('#lastcmd >> text=202');
-    await p.screenshot({ path: `${SHOTS}operator-control.png` });
+    await shot(p, 'operator-control');
     assert.equal(app.stateView('JCT-E2E').mode, 'MANUAL');
     await p.click('#m-auto'); await p.click('dialog button[value=yes]');
     await p.waitForFunction(() => /AUTOMATIC/.test(document.querySelector('#opstate')?.textContent ?? ''));
@@ -90,7 +93,7 @@ test('operator console end-to-end', { timeout: 120_000 }, async (t) => {
     await p.click('nav >> text=Controller');
     await p.click('[data-act=OFFLINE]'); await p.click('dialog button[value=yes]');
     await p.waitForSelector('#banner .alert.degraded');
-    await p.screenshot({ path: `${SHOTS}controller-degraded.png` });
+    await shot(p, 'controller-degraded');
     await p.click('nav >> text=Operator Control');
     assert.equal(await p.isDisabled('#m-ns'), true);
     assert.match(await p.textContent('#opwhy'), /DEGRADED/);
@@ -105,7 +108,7 @@ test('operator console end-to-end', { timeout: 120_000 }, async (t) => {
     await p.selectOption('#afilter [name=type]', 'STAGE_CHANGED'); await p.click('#afilter button.primary');
     await p.waitForFunction(() => { const r = [...document.querySelectorAll('#arows tr[data-i]')]; return r.length > 0 && r.every((x) => /STAGE_CHANGED/.test(x.textContent ?? '')); }, null, { timeout: 10_000 });
     await p.click('#arows tr[data-i]'); await p.waitForSelector('#drawer:not([hidden]) pre.json');
-    await p.screenshot({ path: `${SHOTS}audit.png` });
+    await shot(p, 'audit');
 
     // ---- admin creates a SECOND junction through the UI and switches to it
     const a = await newPage('admin');
@@ -126,7 +129,7 @@ test('operator console end-to-end', { timeout: 120_000 }, async (t) => {
     await p.click('nav >> text=Traffic Simulation');
     await p.click('#stress'); await p.click('dialog button[value=yes]');
     await p.waitForFunction(() => document.querySelectorAll('#slog tr').length >= 5 && /Controller NACK/.test(document.querySelector('#slog')?.textContent ?? ''), null, { timeout: 15_000 });
-    await p.screenshot({ path: `${SHOTS}stress-test.png` });
+    await shot(p, 'stress-test');
     const afterStress = app.stateView('JCT-E2E');
     for (const [x, y] of [['NORTH', 'EAST'], ['SOUTH', 'WEST'], ['NORTH', 'WEST'], ['SOUTH', 'EAST']] as const) {
       assert.ok(!(afterStress.desired_state[x] !== 'RED' && afterStress.desired_state[y] !== 'RED'), 'never two conflicting non-RED approaches');
